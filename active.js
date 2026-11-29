@@ -27,8 +27,9 @@ const ACTIVE_STAGE_SETS={
   ['480V / Save','parameters_480v_saved','parameters_480v_saved_at',/480V|PARAMETERS/i]
  ]
 };
+/* v6.14.45 — separate creator and approver audit for timed heatrun stages. */
 function activeHistoryMatch(history,regex,passedAt){
-  const cutoff=passedAt?new Date(passedAt).getTime():null;
+  const cutoff=passedAt?new Date(passedAt).getTime():NaN;
   const candidates=history.filter(h=>tqrIsActualUpdateEvent(h)&&regex.test(String(h.stage||''))&&
     (/PASS|SAVE|COMPLETE/i.test(String(h.result||'')+' '+String(h.action||''))));
   if(!candidates.length)return null;
@@ -36,20 +37,60 @@ function activeHistoryMatch(history,regex,passedAt){
   else candidates.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
   return candidates[0]||null;
 }
+function activeStageEvent(history,regex,kind,stamp){
+  // A HEATRUN START and HEATRUN PASS can be performed by different logged-in engineers.
+  const target=stamp?new Date(stamp).getTime():NaN;
+  const hits=history.filter(h=>{
+    if(!tqrIsActualUpdateEvent(h)||!regex.test(String(h.stage||'')))return false;
+    const action=String(h.action||'').toUpperCase(),result=String(h.result||'').toUpperCase();
+    return kind==='start' ? (/START|BEGIN|IN_PROGRESS/.test(action+' '+result)&&!/PASS|COMPLETE/.test(action+' '+result))
+      : (/PASS|SAVE|COMPLETE/.test(action+' '+result)&&!/IN_PROGRESS/.test(result));
+  });
+  if(!hits.length)return null;
+  if(Number.isFinite(target))hits.sort((x,y)=>{
+    const dx=Math.abs(new Date(x.created_at).getTime()-target),dy=Math.abs(new Date(y.created_at).getTime()-target);
+    return dx-dy;
+  });
+  else hits.sort((x,y)=>new Date(y.created_at)-new Date(x.created_at));
+  return hits[0]||null;
+}
 function activeStamp(iso){if(!iso)return '';const t=new Date(iso);return Number.isNaN(t.getTime())?'':t.toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});}
 function activeStageCell(stage,st,history){
   const [title,field,dateField,matcher]=stage;
   const isPassed=st?.[field]===true;
+  const startedField=field.replace('_passed','_started');
+  const startAt=st?.[startedField.replace('_started','_started_at')]||null;
   const passAt=st?.[dateField]||null;
-  const started=(!isPassed && (st?.[field.replace('_passed','_started')]===true));
-  const event=isPassed?activeHistoryMatch(history,matcher,passAt):null;
-  const engineer=isPassed?String(event?.engineer_name||'').trim():'';
-  const time=isPassed?activeStamp(event?.created_at||passAt):'';
+  const started=(!isPassed && st?.[startedField]===true);
+  const isHeat=/^core_heatrun_|^booster_[123]_/.test(field)||(title==='STS HR');
+  const beginEvent=activeStageEvent(history,matcher,'start',startAt);
+  const passEvent=isPassed?activeStageEvent(history,matcher,'pass',passAt):null;
   const state=isPassed?'passed':started?'progress':'pending';
-  return `<div class="active-stage ${state}" title="${esc(title)}: ${state}">
-    <span class="as-engineer">${isPassed?esc(engineer||'Engineer not recorded'):started?'In progress':'Pending'}</span>
+  const unknown='Engineer not recorded';
+  const starter=String(beginEvent?.engineer_name||'').trim()||unknown;
+  const approver=String(passEvent?.engineer_name||'').trim()||unknown;
+  const startedTime=activeStamp(beginEvent?.created_at||startAt);
+  const passedTime=activeStamp(passEvent?.created_at||passAt);
+  let who='',time='';
+  if(isHeat&&(isPassed||started)){
+    who=isPassed
+      ? `<span class="as-audit-label">Start:</span> ${esc(starter)} <span class="as-audit-slash">/</span> <span class="as-audit-label">Pass:</span> ${esc(approver)}`
+      : `<span class="as-audit-label">Started by:</span> ${esc(starter)}`;
+    time=isPassed
+      ? `<span class="as-audit-time">${esc(startedTime||'Time not recorded')}</span><span class="as-audit-slash"> / </span><span class="as-audit-time">${esc(passedTime||'Time not recorded')}</span>`
+      : esc(startedTime||'Time not recorded');
+  }else if(isPassed){
+    const event=passEvent||activeHistoryMatch(history,matcher,passAt);
+    who=esc(String(event?.engineer_name||'').trim()||unknown);
+    time=esc(activeStamp(event?.created_at||passAt)||'Time not recorded');
+  }else if(started){
+    who=esc(starter);
+    time=esc(startedTime||'Time not recorded');
+  }else{who='Pending';}
+  return `<div class="active-stage ${state} ${isHeat?'active-heat-stage':''}" title="${esc(title)}: ${state}">
+    <span class="as-engineer">${who}</span>
     <span class="as-title"><i>${isPassed?'✓':started?'◷':'○'}</i>${esc(title)}</span>
-    <span class="as-time">${esc(time|| (isPassed?'Time not recorded':''))}</span>
+    <span class="as-time">${time}</span>
   </div>`;
 }
 function activeTimeline(u,st,history){

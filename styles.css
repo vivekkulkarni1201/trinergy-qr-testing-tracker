@@ -2222,3 +2222,12 @@ html[data-theme="light"] .active-stage.passed{background:#e1f6e9;border-color:#5
 html[data-theme="light"] .active-stage.progress{background:#fff3db;border-color:#d9a54b;color:#785214}
 html[data-theme="light"] .active-stage.passed .as-time{color:#2e7556}
 html[data-theme="light"] .active-waiting{background:#fff8e9;color:#835a16}
+
+/* v6.14.45 audit details for timed stage cards: start / pass */
+.active-heat-stage .as-engineer{max-width:100%;font-size:9px;line-height:1.2;overflow-wrap:anywhere}
+.active-heat-stage .as-time{font-size:8px;line-height:1.25;white-space:normal;color:#b8dfcd}
+.active-heat-stage.progress .as-time{color:#f5d8a3}
+.active-heat-stage .as-audit-label{opacity:.75;font-weight:500}
+.active-heat-stage .as-audit-slash{opacity:.7;padding:0 1px}
+.active-stage.active-heat-stage{flex-basis:120px;max-width:190px;min-width:112px}
+@media(max-width:700px){.active-stage.active-heat-stage{flex-basis:118px;min-width:108px}}

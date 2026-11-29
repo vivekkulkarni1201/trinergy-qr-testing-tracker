@@ -2198,3 +2198,27 @@ html[data-theme="light"] .brand.brand-image img.vertiv-light-brand{
   object-fit:contain!important;object-position:left center!important;
   filter:none!important;max-height:58px!important;width:auto!important;max-width:100%!important;
 }
+
+/* v6.14.44 — admin-only Active UPS compact stage timeline */
+.active-timeline{display:flex;align-items:stretch;gap:5px;min-width:510px;overflow-x:auto;padding:3px 1px 6px;scrollbar-width:thin;scrollbar-color:#265570 transparent}
+.active-stage{flex:1 0 90px;min-width:82px;max-width:142px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:9px;border:1px solid #527083;background:linear-gradient(180deg,#203342,#122431);color:#a9b6c0;padding:7px 5px;min-height:73px;text-align:center}
+.active-stage.passed{border-color:#20c879;background:linear-gradient(180deg,#074c35,#073324);color:#ebfff3}
+.active-stage.progress{border-color:#e0a125;background:linear-gradient(180deg,#46351b,#292518);color:#ffe3ac}
+.active-stage .as-title{font-size:11px;line-height:1.2;font-weight:850;white-space:nowrap}
+.active-stage .as-title i{font-size:13px;margin-right:4px;font-style:normal;color:inherit}
+.active-stage .as-engineer{font-size:10px;line-height:1.25;max-width:125px;overflow-wrap:anywhere}
+.active-stage .as-time{font-size:9px;color:#a2d7bf;line-height:1.2;white-space:nowrap}
+.active-stage.pending .as-time{color:transparent}
+.active-stage-ratio{align-self:center;font-size:11px;color:#8cbed4;white-space:nowrap;font-weight:800;padding:2px 5px}
+.active-waiting{display:flex;flex-direction:column;gap:5px;border:1px dashed #8d6f36;border-radius:9px;background:#2c2718;padding:12px;color:#ffcf70;min-width:180px}
+.active-waiting small{color:#d2b888;font-size:10px}
+.active-received{white-space:nowrap;font-size:12px}
+#activeBody td{vertical-align:middle}
+#activeBody td:nth-child(3){min-width:525px;width:64%}
+@media(max-width:1150px){#activeBody td:nth-child(3){min-width:410px}.active-stage{flex-basis:96px}.active-timeline{max-width:58vw}}
+@media(max-width:700px){#activeBody td:nth-child(3){min-width:320px}.active-timeline{max-width:70vw}.active-stage{flex-basis:86px}}
+html[data-theme="light"] .active-stage.pending{background:#e9eef1;border-color:#bbcbd4;color:#546c7c}
+html[data-theme="light"] .active-stage.passed{background:#e1f6e9;border-color:#50b786;color:#15563b}
+html[data-theme="light"] .active-stage.progress{background:#fff3db;border-color:#d9a54b;color:#785214}
+html[data-theme="light"] .active-stage.passed .as-time{color:#2e7556}
+html[data-theme="light"] .active-waiting{background:#fff8e9;color:#835a16}

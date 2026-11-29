@@ -5,7 +5,7 @@ const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ym = d => (d || new Date()).toISOString().slice(0,7);
 const nowIso = () => new Date().toISOString();
-const TQR_APP_VERSION = 'v6.14.41';
+const TQR_APP_VERSION = 'v6.14.44';
 
 /* v6.14.22 — secure persistent engineer session + admin role */
 const TQR_LOGIN_KEY='tqr_engineer_portal_session';
@@ -162,34 +162,12 @@ if((location.pathname.split('/').pop()||'').toLowerCase()==='admin.html')documen
 window.addEventListener('DOMContentLoaded',()=>setTimeout(tqrValidateSavedLogin,80));
 
 const TQR_VIEW_KEY = 'tqr_portal_view';
-function getPortalView(){
-  try{
-    const url=new URL(location.href);
-    const q=(url.searchParams.get('view')||'').toLowerCase();
-    if(q==='public' || q==='testing'){
-      localStorage.setItem(TQR_VIEW_KEY,q);
-      return q;
-    }
-  }catch{}
-  try{
-    const stored=(localStorage.getItem(TQR_VIEW_KEY)||'').toLowerCase();
-    if(stored==='public' || stored==='testing') return stored;
-  }catch{}
-  return 'testing';
-}
+function getPortalView(){ return 'testing'; }
+
 function isPublicPortalView(){ return getPortalView()==='public'; }
 function isTestingPortalView(){ return getPortalView()==='testing'; }
-function setPortalView(mode){
-  const next=(mode==='public')?'public':'testing';
-  try{ localStorage.setItem(TQR_VIEW_KEY,next); }catch{}
-  try{
-    const url=new URL(location.href);
-    url.searchParams.set('view',next);
-    location.replace(url.toString());
-  }catch{
-    location.reload();
-  }
-}
+function setPortalView(mode){return 'testing'}
+
 function applyPortalViewClass(){
   document.body?.classList.toggle('public-view',isPublicPortalView());
   document.body?.classList.toggle('testing-view',isTestingPortalView());
@@ -267,7 +245,7 @@ function navHtml(active){
   const allowedPublic=new Set(publicAllowedPages());
   let items=currentView==='public' ? allItems.filter(x=>allowedPublic.has(x[0])) : allItems;
   if(currentView==='testing' && session?.is_admin!==true){
-    items=items.filter(x=>x[0]!=='buffer' && x[0]!=='admin');
+    items=items.filter(x=>x[0]!=='buffer' && x[0]!=='admin' && x[0]!=='active');
   }
   return `<div class="brand brand-image"><img src="trinergy-brand-banner.png" alt="TRINERGY QR Testing Tracker"></div>
   <nav class="navtabs">${items.map(([id,href,icon,label])=>{
@@ -275,13 +253,6 @@ function navHtml(active){
       url.searchParams.set('view',currentView);
       return `<a class="navtab ${active===id?'active':''}" href="${url.pathname.split('/').pop()}${url.search}"><span>${icon}</span>${label}</a>`;
     }).join('')}</nav>
-  <div class="portal-view-toggle compact" aria-label="Portal view mode" title="View">
-    <span class="portal-view-title">View</span>
-    <label class="portal-view-switch" aria-label="View toggle">
-      <input type="checkbox" data-view-toggle ${currentView==='testing'?'checked':''}>
-      <span class="portal-view-slider"></span>
-    </label>
-  </div>
   <div class="navright"><span class="live-dot"></span><span class="live-label">Live</span><div class="clockbox"><span id="dateNow"></span><b id="timeNow"></b></div></div>`;
 }
 function mountTopbar(active){
@@ -385,7 +356,7 @@ function mountScanHeader(){
   applyPortalViewClass();
   if(isPublicPortalView()){ setPortalView('testing'); return; }
   const e=$('#topbar'); if(!e)return;
-  e.innerHTML=`<div class="brand brand-image"><img src="trinergy-brand-banner.png" alt="TRINERGY QR Testing Tracker"></div><div class="scan-mini-nav"><a class="navtab" href="index.html">← Dashboard</a><a class="navtab" href="active.html">Active UPS</a></div><div class="navright"><span class="live-dot"></span><span class="live-label">Live</span></div>`;
+  e.innerHTML=`<div class="brand brand-image"><img src="trinergy-brand-banner.png" alt="TRINERGY QR Testing Tracker"></div><div class="scan-mini-nav"><a class="navtab" href="index.html">← Dashboard</a>${tqrGetSavedLogin()?.is_admin===true?'<a class="navtab" href="active.html">Active UPS</a>':''}</div><div class="navright"><span class="live-dot"></span><span class="live-label">Live</span></div>`;
   mountVersionBadge();
 }
 let _rtTimers={};

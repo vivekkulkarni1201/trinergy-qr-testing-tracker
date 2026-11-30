@@ -2231,3 +2231,8 @@ html[data-theme="light"] .active-waiting{background:#fff8e9;color:#835a16}
 .active-heat-stage .as-audit-slash{opacity:.7;padding:0 1px}
 .active-stage.active-heat-stage{flex-basis:120px;max-width:190px;min-width:112px}
 @media(max-width:700px){.active-stage.active-heat-stage{flex-basis:118px;min-width:108px}}
+
+/* v6.14.46 — hide Buffer Stock metric from non-admin engineer KPI cards. */
+@media(min-width:701px){
+  .kpi-stats.engineer-kpi-stats{grid-template-columns:repeat(5,minmax(0,1fr));}
+}

@@ -1,4 +1,5 @@
 mountTopbar('dashboard');
+function dashboardIsAdmin(){ return tqrGetSavedLogin()?.is_admin===true; }
 let data, selectedMonth = ym(), kpiAssets={}, dashboardTimerCfg={core_heatrun_seconds:120,booster_heatrun_seconds:60,sts_heatrun_seconds:120};
 const _weeklyTargetCache=new Map();
 function monthParts(){const [y,m]=selectedMonth.split('-').map(Number);return {y,m};}
@@ -29,7 +30,7 @@ function kpiHtml(type, cls){
     ['completed','✓ Completed',c.completed],
     ['testing','⚙ Under Testing',c.under]
   ];
-  if(!isPublicPortalView()) metrics.push(['stock','◇ Buffer Stock',c.stock]);
+  if(dashboardIsAdmin()) metrics.push(['stock','◇ Buffer Stock',c.stock]);
   const faultyBadge=!isPublicPortalView()?`<div class="kpi-fault-badge" title="Currently Faulty / RTA: ${c.faulty||0}" aria-label="Faulty ${c.faulty||0}"><b>${c.faulty||0}</b></div>`:'';
   return `<div class="kpi ${cls}">
     ${faultyBadge}
@@ -38,7 +39,7 @@ function kpiHtml(type, cls){
       <div class="donut" style="--pct:${Math.min(100,p)}"><div><strong>${p}%</strong><small>Completed</small></div></div>
       <div class="kpi-product">${kpiAssets[type]?`<img src="${esc(kpiAssets[type])}" alt="${type}">`:`<div class="racks"><span class="rack"></span><span class="rack"></span><span class="rack"></span></div>`}</div>
     </div>
-    <div class="kpi-stats ${isPublicPortalView()?'public-kpi-stats':''}">
+    <div class="kpi-stats ${dashboardIsAdmin()?'admin-kpi-stats':'engineer-kpi-stats'}">
       ${metrics.map(([kind,label,val])=>`<div class="metric ${kind}"><span>${label}</span><b>${val}</b></div>`).join('')}
     </div>
   </div>`;
@@ -123,7 +124,7 @@ function activeHeatrunForCount(u){
 function renderTodayHeader(){
   const head=$('.today-table thead tr');
   if(!head) return;
-  head.innerHTML=`<th>Type</th><th class="r">Received</th><th class="c">Completed</th><th class="u">Under Testing</th><th class="h">Under Heatrun</th>${isPublicPortalView()?'':'<th class="s">Buffer Stock</th>'}`;
+  head.innerHTML=`<th>Type</th><th class="r">Received</th><th class="c">Completed</th><th class="u">Under Testing</th><th class="h">Under Heatrun</th>${dashboardIsAdmin()?'<th class="s">Buffer Stock</th>':''}`;
 }
 function renderToday(){
  const now=new Date(),today=localDayKey(now);
@@ -318,3 +319,6 @@ startPolling('dashboard',async()=>{try{
   }
 }catch(e){}},60000);
 window._todayTimerExpiryTicker=window._todayTimerExpiryTicker||setInterval(()=>{try{if(data)renderToday()}catch{}},1000);
+
+/* v6.14.46 — refresh role-dependent KPI after login / role verification. */
+window.addEventListener('tqr-auth-session-updated',()=>{if(data?.u){renderKpis();renderToday();}});

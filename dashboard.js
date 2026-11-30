@@ -136,7 +136,7 @@ function renderToday(){
    const under=data.u.filter(x=>x.ups_type===t&&x.status==='UNDER_TESTING').length;
    const heat=data.u.filter(x=>x.ups_type===t&&x.status==='UNDER_TESTING'&&activeHeatrunForCount(x)).length;
    const stock=data.u.filter(x=>x.ups_type===t&&x.status==='STOCK').length;
-   return `<tr><th>${t}</th><td class="r">${rec}</td><td class="c">${comp}</td><td class="u">${under}</td><td class="h">${heat}</td>${isPublicPortalView()?'':`<td class="s">${stock}</td>`}</tr>`;
+   return `<tr><th>${t}</th><td class="r">${rec}</td><td class="c">${comp}</td><td class="u">${under}</td><td class="h">${heat}</td>${dashboardIsAdmin()?`<td class="s">${stock}</td>`:''}</tr>`;
  }).join('');
 }
 async function timerText(u){

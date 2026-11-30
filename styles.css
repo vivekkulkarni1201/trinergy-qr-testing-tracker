@@ -2236,3 +2236,15 @@ html[data-theme="light"] .active-waiting{background:#fff8e9;color:#835a16}
 @media(min-width:701px){
   .kpi-stats.engineer-kpi-stats{grid-template-columns:repeat(5,minmax(0,1fr));}
 }
+
+
+/* v6.14.47 — Today Status: prevent a hidden Buffer column from
+   shifting other columns; keep the visible table inside its panel. */
+.mid-grid > .panel:has(.today-table){min-width:0;}
+.today-table{width:100%;max-width:100%;table-layout:fixed;}
+.today-table th,.today-table td{box-sizing:border-box;overflow-wrap:break-word;word-break:normal;}
+.today-table thead th{white-space:normal;line-height:1.25;}
+@media(max-width:760px){
+ .today-table th,.today-table td{padding:9px 3px;font-size:11px;}
+ .today-table thead th{font-size:10px;}
+}

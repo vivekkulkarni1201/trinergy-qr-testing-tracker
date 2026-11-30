@@ -60,10 +60,11 @@ function renderPerformance(){
   $('#monthLabel').textContent=monthLabel();
   $('#performance').innerHTML=`<div class="race-board">${['3X','2X','STS'].map(t=>{
     const c=counts(data,t,selectedMonth);
-    const p=c.target?Math.min(100,Math.round(c.completed/c.target*100)):0;
+    const p=c.target?Math.round(c.completed/c.target*100):0;
+    const trackPct=Math.max(0,Math.min(100,p));
     const pending=Math.max(0,c.target-c.completed);
     const cls=t==='3X'?'race-blue':t==='2X'?'race-green':'race-purple';
-    const carPos=6+(Math.max(0,Math.min(100,p))*0.86);
+    const carPos=6+(trackPct*0.86);
     const winner=c.target>0 && c.completed>=c.target;
     const celebration=winner?`<div class="race-celebration" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span class="champagne-spray"></span></div>`:'';
     return `<div class="race-row ${cls} ${winner?'race-winner':''}">
@@ -74,9 +75,9 @@ function renderPerformance(){
       <div class="race-main">
         <div class="race-numbers"><b>${c.completed}</b><span>/</span><b>${c.target}</b><em>Pending ${pending}</em></div>
         <div class="race-track">
-          <div class="race-progress" style="width:${p}%"></div>
+          <div class="race-progress" style="width:${trackPct}%"></div>
           <div class="race-dashes"></div>
-          <div class="race-car" data-progress="${p}" style="left:${carPos.toFixed(2)}%">${racingCarSvg()}</div>
+          <div class="race-car" data-progress="${trackPct}" style="left:${carPos.toFixed(2)}%">${racingCarSvg()}</div>
           <div class="race-finish">${celebration}
   <svg class="race-chequered-flag" viewBox="0 0 52 38" aria-label="finish flag" role="img">
     <g class="flag-wave">
@@ -97,7 +98,7 @@ function renderPerformance(){
       <div class="race-percent">
         <strong>${p}%</strong>
         <small>COMPLETE</small>
-        <div><i style="width:${p}%"></i></div>
+        <div><i style="width:${trackPct}%"></i></div>
       </div>
     </div>`;
   }).join('')}</div>`;

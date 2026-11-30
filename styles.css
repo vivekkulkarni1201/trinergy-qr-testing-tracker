@@ -2264,3 +2264,41 @@ html[data-theme="light"] .active-waiting{background:#fff8e9;color:#835a16}
 @media(prefers-reduced-motion:reduce){
   .race-winner .race-celebration i,.race-winner .champagne-spray{animation:none!important;opacity:0!important}
 }
+
+/* v6.14.49: clearly visible repeated finish-line celebration for target achievers.
+   Bigger particles and a sustained burst window; keep inside the race row's clip. */
+.race-winner .race-finish{z-index:15!important}
+.race-winner .race-celebration{right:-4px;top:-30px;width:108px;height:94px;z-index:20!important;filter:drop-shadow(0 0 6px rgba(255,232,130,.85))}
+.race-winner .race-celebration i{
+  left:48px;top:44px;bottom:auto;width:7px;height:12px;
+  border-radius:2px;box-shadow:0 0 5px currentColor;
+  animation:tqrVictoryBurst 3.4s ease-out infinite!important;
+  animation-delay:calc(var(--n,0) * -0.17s)!important;
+}
+@keyframes tqrVictoryBurst{
+  0%,7%{opacity:0;transform:translate(0,0) rotate(0deg) scale(.6)}
+  15%{opacity:1;transform:translate(calc(var(--cx) * .4),calc(var(--cy) * .4)) rotate(100deg) scale(1.25)}
+  30%,72%{opacity:1;transform:translate(var(--cx),var(--cy)) rotate(260deg) scale(1)}
+  95%,100%{opacity:0;transform:translate(var(--cx),calc(var(--cy) + 14px)) rotate(390deg) scale(.7)}
+}
+.race-winner .race-celebration i:nth-child(1){--n:0;--cx:-64px;--cy:-20px}
+.race-winner .race-celebration i:nth-child(2){--n:1;--cx:-45px;--cy:-35px}
+.race-winner .race-celebration i:nth-child(3){--n:2;--cx:-20px;--cy:-28px}
+.race-winner .race-celebration i:nth-child(4){--n:3;--cx:10px;--cy:-32px}
+.race-winner .race-celebration i:nth-child(5){--n:4;--cx:28px;--cy:-18px}
+.race-winner .race-celebration i:nth-child(6){--n:5;--cx:35px;--cy:10px}
+.race-winner .race-celebration i:nth-child(7){--n:6;--cx:-57px;--cy:12px}
+.race-winner .race-celebration i:nth-child(8){--n:7;--cx:-30px;--cy:23px}
+.race-winner .race-celebration i:nth-child(9){--n:8;--cx:-75px;--cy:-4px;background:#ffd84a}
+.race-winner .race-celebration i:nth-child(10){--n:9;--cx:-48px;--cy:28px;background:#35eaff}
+.race-winner .race-celebration i:nth-child(11){--n:10;--cx:-8px;--cy:-42px;background:#ff53d1}
+.race-winner .race-celebration i:nth-child(12){--n:11;--cx:14px;--cy:21px;background:#5afb9c}
+.race-winner .race-celebration i:nth-child(13){--n:12;--cx:-30px;--cy:-41px;background:#fff}
+.race-winner .race-celebration i:nth-child(14){--n:13;--cx:41px;--cy:-3px;background:#ff8e47}
+.race-winner .race-celebration i:nth-child(15){--n:14;--cx:-67px;--cy:28px;background:#b083ff}
+.race-winner .race-celebration i:nth-child(16){--n:15;--cx:0px;--cy:27px;background:#faff62}
+.race-winner .race-celebration i:nth-child(17){--n:16;--cx:-50px;--cy:-44px;background:#00d7ff}
+.race-winner .race-celebration i:nth-child(18){--n:17;--cx:30px;--cy:-35px;background:#ff65a9}
+@media(prefers-reduced-motion:reduce){
+  .race-winner .race-celebration i{animation:none!important;opacity:1!important;transform:translate(var(--cx),var(--cy)) rotate(24deg)!important}
+}

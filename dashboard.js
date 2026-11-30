@@ -66,7 +66,7 @@ function renderPerformance(){
     const cls=t==='3X'?'race-blue':t==='2X'?'race-green':'race-purple';
     const carPos=6+(trackPct*0.86);
     const winner=c.target>0 && c.completed>=c.target;
-    const celebration=winner?`<div class="race-celebration" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span class="champagne-spray"></span></div>`:'';
+    const celebration=winner?`<div class="race-celebration" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span class="champagne-spray"></span></div>`:'';
     return `<div class="race-row ${cls} ${winner?'race-winner':''}">
       <div class="race-type">
         <span class="race-type-name">${t}</span>

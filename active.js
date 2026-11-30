@@ -4,7 +4,7 @@ let activeAuthorized=false, activeBusy=false;
 const ACTIVE_STAGE_SETS={
  '3X':[
   ['LV','lv_passed','lv_passed_at',/(^|\b)LV(\b|\s|\/)/i],
-  ['Hi-Pot','hipot_passed','hipot_passed_at',/HIP[\s-]?POT/i],
+  ['Hi-Pot','hipot_passed','hipot_passed_at',/\bHI[\s_-]?POT\b|\bHIP[\s_-]?POT\b/i],
   ['HV','hv_passed','hv_passed_at',/\bHV\b/i],
   ['Core HR','core_heatrun_passed','core_heatrun_passed_at',/CORE\s*HEATRUN/i],
   ['Booster 1','booster_1_passed','booster_1_passed_at',/BOOSTER[\s_\-]*1/i],
@@ -14,7 +14,7 @@ const ACTIVE_STAGE_SETS={
  ],
  '2X':[
   ['LV','lv_passed','lv_passed_at',/(^|\b)LV(\b|\s|\/)/i],
-  ['Hi-Pot','hipot_passed','hipot_passed_at',/HIP[\s-]?POT/i],
+  ['Hi-Pot','hipot_passed','hipot_passed_at',/\bHI[\s_-]?POT\b|\bHIP[\s_-]?POT\b/i],
   ['HV','hv_passed','hv_passed_at',/\bHV\b/i],
   ['Core HR','core_heatrun_passed','core_heatrun_passed_at',/CORE\s*HEATRUN/i],
   ['Booster 1','booster_1_passed','booster_1_passed_at',/BOOSTER[\s_\-]*1/i],

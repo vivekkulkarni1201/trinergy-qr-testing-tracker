@@ -2302,3 +2302,25 @@ html[data-theme="light"] .active-waiting{background:#fff8e9;color:#835a16}
 @media(prefers-reduced-motion:reduce){
   .race-winner .race-celebration i{animation:none!important;opacity:1!important;transform:translate(var(--cx),var(--cy)) rotate(24deg)!important}
 }
+
+/* v6.14.50 — actual visible multicolor confetti (fix legacy .race-finish i{display:none}).
+   The older generic finish-line selector hid EVERY nested confetti <i> element.
+   Restrict these rules to achieved-target rows; leave Ferrari, flag and percentages intact. */
+.race-winner .race-finish .race-celebration{display:block!important;visibility:visible!important;opacity:1!important;pointer-events:none!important;filter:none!important}
+.race-winner .race-finish .race-celebration i{
+  display:block!important;visibility:visible!important;
+  position:absolute!important;width:8px!important;height:13px!important;
+  border:1px solid rgba(255,255,255,.22)!important;
+  border-radius:1px!important;
+  box-shadow:0 0 2px rgba(255,255,255,.16)!important;
+  animation:tqrVictoryBurst 3.4s ease-out infinite!important;
+  animation-delay:calc(var(--n,0) * -0.17s)!important;
+  backface-visibility:visible;
+}
+.race-winner .race-finish .champagne-spray{display:none!important}
+@media(prefers-reduced-motion:reduce){
+  .race-winner .race-finish .race-celebration i{
+    animation:none!important;opacity:1!important;
+    transform:translate(var(--cx),var(--cy)) rotate(24deg)!important;
+  }
+}

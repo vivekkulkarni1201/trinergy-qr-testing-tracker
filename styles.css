@@ -2430,3 +2430,60 @@ html[data-theme="light"] .active-waiting{background:#fff8e9;color:#835a16}
 
 /* v6.14.53: only CURRENT / BACKLOG categories. Prevent old opening-data slot styling. */
 .metric-completed-split .completed-opening{display:none!important}
+
+
+/* v6.14.54 — Completed KPI: narrow cards need stacked breakdown rows.
+   Keep Total Completed at top, Current and Backlog as separate label/value lines. */
+.kpi-stats .metric.metric-completed-split{
+  box-sizing:border-box!important;
+  height:126px!important;
+  min-height:126px!important;
+  padding:9px 6px!important;
+  gap:5px!important;
+  justify-content:center!important;
+  overflow:hidden!important;
+}
+.kpi-stats .metric.metric-completed-split>span{
+  display:block!important;min-height:0!important;
+  font-size:10px!important;line-height:1.2!important;
+}
+.kpi-stats .metric.metric-completed-split>b{font-size:23px!important;line-height:1.1!important}
+.kpi-stats .metric.metric-completed-split .completed-mini-split{
+  box-sizing:border-box!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto auto!important;
+  gap:0!important;
+  width:100%!important;
+  padding:5px 0 0!important;
+  margin:3px 0 0!important;
+  border-top:1px solid rgba(32,243,155,.30)!important;
+}
+.kpi-stats .metric.metric-completed-split .completed-mini-split>div{
+  box-sizing:border-box!important;
+  display:flex!important;flex-direction:row!important;
+  justify-content:space-between!important;align-items:center!important;
+  gap:3px!important;min-width:0!important;max-width:100%!important;
+  width:100%!important;padding:4px 1px!important;
+  border-right:0!important;
+}
+.kpi-stats .metric.metric-completed-split .completed-mini-split>div+div{
+  border-top:1px solid rgba(32,243,155,.13)!important;
+}
+.kpi-stats .metric.metric-completed-split .completed-mini-split small{
+  display:block!important;flex:1 1 auto!important;
+  min-width:0!important;text-align:left!important;
+  font-size:8px!important;line-height:1.15!important;
+  white-space:nowrap!important;letter-spacing:0!important;
+}
+.kpi-stats .metric.metric-completed-split .completed-mini-split strong{
+  display:block!important;flex:0 0 auto!important;
+  text-align:right!important;font-size:15px!important;line-height:1!important;
+}
+@media(max-width:700px){
+ .kpi-stats .metric.metric-completed-split{height:122px!important;min-height:122px!important;padding:7px 5px!important}
+}
+@media(max-width:370px){
+ .kpi-stats .metric.metric-completed-split{height:120px!important;min-height:120px!important;padding:6px 3px!important}
+ .kpi-stats .metric.metric-completed-split .completed-mini-split small{font-size:7.5px!important}
+}

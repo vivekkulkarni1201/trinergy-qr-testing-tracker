@@ -21,8 +21,25 @@ function flagSvg(){
  <path d="M15 7 C27 1 36 13 48 7 C60 1 69 13 81 7 L81 38 C69 44 60 32 48 38 C36 44 27 32 15 38 Z" fill="url(#chk)"/>
  </svg>`;
 }
+// Split completed UPS by the MONTH ENCODED IN THE SERIAL, not the scan date.
+// Keep manual/historical completion backfills separate when serial provenance is unknown.
+function monthlyCompletionSplit(type, month, reportedTotal){
+  let current=0, backlog=0;
+  for(const u of (data.u||[])){
+    if(u.ups_type!==type || u.status!=='COMPLETED' || monthOf(u.completed_at)!==month)continue;
+    const serialMonth=String(u.serial_number||'').match(/^(\d{4})(\d{2})/);
+    if(!serialMonth)continue;
+    const issuedMonth=`${serialMonth[1]}-${serialMonth[2]}`;
+    if(issuedMonth===month)current++;
+    else if(issuedMonth<month)backlog++;
+  }
+  // Opening balances / manual backfills have no trusted serial-by-serial month classification.
+  const manual=Math.max(0,Number(reportedTotal||0)-current-backlog);
+  return {current,backlog,manual};
+}
 function kpiHtml(type, cls){
   const c=counts(data,type,ym()), p=c.target?Math.round(c.completed/c.target*100):0;
+  const split=monthlyCompletionSplit(type,ym(),c.completed);
   const metrics=[
     ['target','🎯 Target',c.target],
     ['received','▣ Received',c.received],
@@ -40,7 +57,7 @@ function kpiHtml(type, cls){
       <div class="kpi-product">${kpiAssets[type]?`<img src="${esc(kpiAssets[type])}" alt="${type}">`:`<div class="racks"><span class="rack"></span><span class="rack"></span><span class="rack"></span></div>`}</div>
     </div>
     <div class="kpi-stats ${dashboardIsAdmin()?'admin-kpi-stats':'engineer-kpi-stats'}">
-      ${metrics.map(([kind,label,val])=>`<div class="metric ${kind}"><span>${label}</span><b>${val}</b></div>`).join('')}
+      ${metrics.map(([kind,label,val])=>kind==='completed' ? `<div class="metric completed metric-completed-split"><span>${label}</span><b>${val}</b><div class="completed-mini-split"><div title="UPS serial issued in ${ym()}, completed this month"><small>THIS MONTH</small><strong>${split.current}</strong></div><div title="Older-month serial, completed this month"><small>BACKLOG</small><strong>${split.backlog}</strong></div></div>${split.manual?`<small class="completed-manual" title="Historical/manual completion entries with no reliable serial-month classification">Manual/legacy: ${split.manual}</small>`:''}</div>` : `<div class="metric ${kind}"><span>${label}</span><b>${val}</b></div>`).join('')}
     </div>
   </div>`;
 }

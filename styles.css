@@ -2324,3 +2324,50 @@ html[data-theme="light"] .active-waiting{background:#fff8e9;color:#835a16}
     transform:translate(var(--cx),var(--cy)) rotate(24deg)!important;
   }
 }
+
+/* v6.14.51 — premium, restrained confetti shower behind the FINISH FLAG.
+   Removes the previous wide explosion over the Ferrari and confines the fall to
+   a narrow 46px strip at the flag, with motion only above the finish zone. */
+.race-winner .race-finish .race-celebration{
+  position:absolute!important;z-index:0!important;
+  right:-1px!important;left:auto!important;top:-41px!important;
+  width:45px!important;height:73px!important;overflow:hidden!important;
+  filter:none!important;isolation:isolate!important;
+  pointer-events:none!important;
+}
+.race-winner .race-finish .race-chequered-flag{position:relative!important;z-index:3!important}
+.race-winner .race-finish .race-celebration i{
+  display:block!important;position:absolute!important;
+  width:3px!important;height:7px!important;border:0!important;
+  border-radius:1px!important;box-shadow:none!important;
+  left:calc(5px + var(--n,0) * 2px)!important;
+  top:-12px!important;right:auto!important;bottom:auto!important;
+  opacity:0;filter:none!important;
+  background:#e6c47a!important;
+  animation:tqrElegantShower 3.2s linear infinite!important;
+  animation-delay:calc(var(--n,0) * -.18s)!important;
+}
+.race-winner .race-finish .race-celebration i:nth-child(4n + 1){background:#f5d68e!important}
+.race-winner .race-finish .race-celebration i:nth-child(4n + 2){background:#e8f3f7!important}
+.race-winner .race-finish .race-celebration i:nth-child(4n + 3){background:#89d8be!important}
+.race-winner .race-finish .race-celebration i:nth-child(4n){background:#e6ba63!important}
+@keyframes tqrElegantShower{
+  0%{opacity:0;transform:translate3d(0,-7px,0) rotate(0deg)}
+  12%{opacity:.95}
+  62%{opacity:.75}
+  94%,100%{opacity:0;transform:translate3d(9px,79px,0) rotate(205deg)}
+}
+.race-winner .race-finish .champagne-spray{display:none!important}
+@media(prefers-reduced-motion:reduce){.race-winner .race-finish .race-celebration i{animation:none!important;opacity:0!important}}
+
+/* Completed: preserve KPI tile width, show compact two-part operational split. */
+.kpi-stats .metric.metric-completed-split{padding:4px 2px!important;justify-content:center;gap:1px;min-width:0;}
+.metric-completed-split>span{min-height:17px!important;font-size:10px!important}
+.metric-completed-split>b{font-size:21px!important;line-height:1!important}
+.completed-mini-split{display:grid;grid-template-columns:1fr 1fr;gap:2px;width:100%;border-top:1px solid rgba(32,243,155,.24);margin-top:4px;padding-top:4px}
+.completed-mini-split>div{min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px}
+.completed-mini-split>div:first-child{border-right:1px solid rgba(32,243,155,.22)}
+.completed-mini-split small{font-size:6.5px!important;font-weight:800;letter-spacing:.1px;white-space:nowrap;line-height:1.15;opacity:.82}
+.completed-mini-split strong{font-size:13px!important;line-height:1.1}
+.completed-manual{font-size:6.5px!important;line-height:1.1;opacity:.8}
+@media(max-width:700px){.completed-mini-split small{font-size:7px!important}.completed-mini-split strong{font-size:14px!important}}

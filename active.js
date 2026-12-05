@@ -1,4 +1,4 @@
-/* v6.14.44 — Admin-only Active UPS stage timeline. No stage updates happen on this page. */
+/* v6.14.55 — authenticated engineer / admin Active UPS read-only stage timeline. */
 mountTopbar('active');
 let activeAuthorized=false, activeBusy=false;
 const ACTIVE_STAGE_SETS={
@@ -124,12 +124,13 @@ async function boot(){
  activeBusy=true;
  try{
   if(!activeAuthorized){
-   const admin=await tqrRequireAdmin(false);
-   if(!admin){
-    document.querySelector('main')?.classList.add('active-locked');
-    const body=document.querySelector('#activeBody');if(body)body.innerHTML='<tr><td colspan="5">Admin Manager login required to view Active UPS.</td></tr>';
-    const url=new URL('index.html',location.href);url.searchParams.set('view','testing');
-    location.replace(url.toString());return;
+   // All signed-in Testing Engineers can inspect the read-only stage timeline.
+   // This page intentionally contains no stock-transfer or admin controls.
+   const saved=tqrGetSavedLogin();
+   if(!saved?.session_token){
+    const body=document.querySelector('#activeBody');
+    if(body)body.innerHTML='<tr><td colspan="5">Engineer login required to view Active UPS.</td></tr>';
+    return;
    }
    activeAuthorized=true;
   }
@@ -154,3 +155,6 @@ async function boot(){
 boot();
 realtimeWatch('active',['tqr_units','tqr_stage_state','tqr_bay_occupancy','tqr_stage_history'],()=>boot());
 startPolling('active',()=>boot(),60000);
+
+// Refresh this page after an engineer signs in without needing to reopen the tab.
+window.addEventListener('tqr-auth-session-updated',()=>{if(tqrGetSavedLogin()?.session_token)boot();});

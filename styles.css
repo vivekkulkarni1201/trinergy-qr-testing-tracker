@@ -2487,3 +2487,81 @@ html[data-theme="light"] .active-waiting{background:#fff8e9;color:#835a16}
  .kpi-stats .metric.metric-completed-split{height:120px!important;min-height:120px!important;padding:6px 3px!important}
  .kpi-stats .metric.metric-completed-split .completed-mini-split small{font-size:7.5px!important}
 }
+
+
+/* v6.14.55 — Completed breakdown: readable at factory desktop zoom and mobile.
+   Give Completed a little more of the fixed KPI row; text/value never occupy
+   the same cells. Keep all six admin cards in a single row on desktop. */
+@media(min-width:701px){
+  .kpi-stats.admin-kpi-stats{
+    grid-template-columns:minmax(0,.9fr) minmax(0,.9fr) minmax(0,.95fr) minmax(0,1.35fr) minmax(0,.95fr) minmax(0,.95fr)!important;
+  }
+  .kpi-stats.engineer-kpi-stats{
+    grid-template-columns:minmax(0,.92fr) minmax(0,.92fr) minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr)!important;
+  }
+}
+.kpi-stats .metric.metric-completed-split{padding:7px 6px!important;min-width:0!important;}
+.kpi-stats .metric.metric-completed-split .completed-mini-split{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  width:100%!important;gap:0!important;min-width:0!important;
+}
+.kpi-stats .metric.metric-completed-split .completed-mini-split>div{
+  display:grid!important;grid-template-columns:minmax(0,1fr) max-content!important;
+  align-items:center!important;justify-content:stretch!important;
+  column-gap:4px!important;min-width:0!important;width:100%!important;
+  padding:4px 0!important;max-width:100%!important;
+}
+.kpi-stats .metric.metric-completed-split .completed-mini-split small{
+  display:block!important;min-width:0!important;max-width:100%!important;
+  font-size:8px!important;letter-spacing:-.15px!important;
+  line-height:1.2!important;white-space:nowrap!important;
+  text-align:left!important;overflow:visible!important;
+}
+.kpi-stats .metric.metric-completed-split .completed-mini-split strong{
+  display:block!important;min-width:18px!important;max-width:none!important;
+  font-size:14px!important;line-height:1!important;text-align:right!important;
+  padding-left:2px!important;white-space:nowrap!important;
+}
+@media(max-width:700px){
+  .kpi-stats .metric.metric-completed-split{
+    height:108px!important;min-height:108px!important;
+    padding:6px 6px!important;gap:2px!important;
+    align-self:stretch!important;
+  }
+  .kpi-stats .metric.metric-completed-split>span{font-size:9px!important;line-height:1.05!important;}
+  .kpi-stats .metric.metric-completed-split>b{font-size:20px!important;line-height:1!important;}
+  .kpi-stats .metric.metric-completed-split .completed-mini-split{
+    padding-top:3px!important;margin-top:1px!important;
+  }
+  .kpi-stats .metric.metric-completed-split .completed-mini-split>div{padding:3px 0!important;}
+  .kpi-stats .metric.metric-completed-split .completed-mini-split small{font-size:7.5px!important;}
+  .kpi-stats .metric.metric-completed-split .completed-mini-split strong{font-size:13px!important;}
+
+  /* Mobile F1: percentage stays at top right rather than dropping below the
+     race track. The track gets a full-width second row, avoiding cramping. */
+  #performance .race-row{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) 92px!important;
+    grid-template-areas:"type percent" "main main"!important;
+    align-items:center!important;column-gap:10px!important;row-gap:8px!important;
+    padding:10px!important;
+  }
+  #performance .race-type{grid-area:type!important;justify-self:start!important;height:62px!important;min-width:78px!important;}
+  #performance .race-percent{
+    grid-area:percent!important;justify-self:end!important;
+    width:92px!important;height:62px!important;min-height:0!important;
+    display:flex!important;flex-direction:column!important;align-items:center!important;
+    justify-content:center!important;gap:3px!important;
+    padding:6px!important;text-align:center!important;
+  }
+  #performance .race-percent strong{font-size:21px!important;line-height:1.05!important;}
+  #performance .race-percent small{font-size:8px!important;letter-spacing:.8px!important;}
+  #performance .race-main{grid-area:main!important;min-width:0!important;width:100%!important;}
+  #performance .race-numbers{display:flex!important;align-items:center!important;margin:0 0 5px!important;}
+  #performance .race-track{width:100%!important;min-width:0!important;}
+}
+@media(max-width:370px){
+  .kpi-stats .metric.metric-completed-split .completed-mini-split small{font-size:7px!important;letter-spacing:-.35px!important;}
+  #performance .race-row{grid-template-columns:minmax(0,1fr) 83px!important;}
+  #performance .race-percent{width:83px!important;}
+}

@@ -2565,3 +2565,16 @@ html[data-theme="light"] .active-waiting{background:#fff8e9;color:#835a16}
   #performance .race-row{grid-template-columns:minmax(0,1fr) 83px!important;}
   #performance .race-percent{width:83px!important;}
 }
+
+
+/* v6.14.56 — Mobile Today's Status header never splits "Completed" mid-word. */
+.today-table .today-complete-short{display:none;}
+@media (max-width:650px){
+  .today-table .today-complete-full{display:none!important;}
+  .today-table .today-complete-short{display:inline!important;}
+  .today-table{table-layout:fixed!important;width:100%!important;}
+  .today-table thead th{overflow-wrap:normal!important;word-break:keep-all!important;hyphens:none!important;font-size:9px!important;letter-spacing:-.12px!important;}
+  .today-table th,.today-table td{padding:8px 2px!important;}
+  .today-table thead th:first-child{width:15%!important;}
+  .today-table thead th.c{white-space:nowrap!important;}
+}

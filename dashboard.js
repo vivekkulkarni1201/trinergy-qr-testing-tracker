@@ -21,19 +21,22 @@ function flagSvg(){
  <path d="M15 7 C27 1 36 13 48 7 C60 1 69 13 81 7 L81 38 C69 44 60 32 48 38 C36 44 27 32 15 38 Z" fill="url(#chk)"/>
  </svg>`;
 }
-// Classify current-month completions by the SERIAL'S YYYYMM prefix.
-// Every other completion included in the reported monthly total is backlog,
-// including opening/backfill totals whose individual serial is not available.
-// This keeps CURRENT + BACKLOG exactly equal to the management Completed KPI.
+// Current/Backlog classification uses the actual completion timestamp and serial's
+// YYYYMM prefix. Do not require the unit to remain in COMPLETED status: the
+// completed_at audit field can persist through later stock/bay operations.
+// Opening counts with no matching individual serial remain in the aggregate
+// backlog portion; do not fabricate unit identities from historical totals.
 function monthlyCompletionSplit(type, month, reportedTotal){
-  let current=0;
+  const currentIds=new Set();
   for(const u of (data.u||[])){
-    if(u.ups_type!==type || u.status!=='COMPLETED' || monthOf(u.completed_at)!==month)continue;
-    const match=String(u.serial_number||'').match(/^(\d{4})(\d{2})/);
-    if(match && `${match[1]}-${match[2]}`===month)current++;
+    if(u.ups_type!==type || monthOf(u.completed_at)!==month) continue;
+    const serial=String(u.serial_number||'').trim().toUpperCase();
+    const prefix=serial.match(/^(\d{4})(\d{2})(?:T3X|T2X|TST|STS)/);
+    if(!prefix || `${prefix[1]}-${prefix[2]}`!==month) continue;
+    currentIds.add(String(u.id||serial));
   }
   const total=Math.max(0,Number(reportedTotal||0));
-  current=Math.min(current,total);
+  const current=Math.min(currentIds.size,total);
   return {current,backlog:Math.max(0,total-current)};
 }
 function kpiHtml(type, cls){
@@ -141,7 +144,7 @@ function activeHeatrunForCount(u){
 function renderTodayHeader(){
   const head=$('.today-table thead tr');
   if(!head) return;
-  head.innerHTML=`<th>Type</th><th class="r">Received</th><th class="c">Completed</th><th class="u">Under Testing</th><th class="h">Under Heatrun</th>${dashboardIsAdmin()?'<th class="s">Buffer Stock</th>':''}`;
+  head.innerHTML=`<th>Type</th><th class="r">Received</th><th class="c"><span class="today-complete-full">Completed</span><span class="today-complete-short">Done</span></th><th class="u">Under Testing</th><th class="h">Under Heatrun</th>${dashboardIsAdmin()?'<th class="s">Buffer Stock</th>':''}`;
 }
 function renderToday(){
  const now=new Date(),today=localDayKey(now);

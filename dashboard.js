@@ -21,23 +21,45 @@ function flagSvg(){
  <path d="M15 7 C27 1 36 13 48 7 C60 1 69 13 81 7 L81 38 C69 44 60 32 48 38 C36 44 27 32 15 38 Z" fill="url(#chk)"/>
  </svg>`;
 }
-// Current/Backlog classification uses the actual completion timestamp and serial's
-// YYYYMM prefix. Do not require the unit to remain in COMPLETED status: the
-// completed_at audit field can persist through later stock/bay operations.
-// Opening counts with no matching individual serial remain in the aggregate
-// backlog portion; do not fabricate unit identities from historical totals.
+// A 1000-row default PostgREST result may omit newer units. Fetch actual
+// month-completed records separately rather than inferring CURRENT from the
+// dashboard's possibly truncated all-unit snapshot. No writes are performed.
+let monthCompletionRecords = [];
+let monthCompletionKey = '';
+function completionSerialMonth(u){
+  // Both full stored serials and legacy 4-digit serials are supported.
+  // For legacy IDs use the received date, NOT today's date.
+  const raw=String(u?.serial_number||'').trim().toUpperCase();
+  const match=raw.match(/^(\d{4})(\d{2})T(?:3X|2X|ST|STS|TST)\d{4}$/);
+  if(match) return `${match[1]}-${match[2]}`;
+  if(/^\d{4}$/.test(raw) && u?.received_at) return monthOf(u.received_at);
+  return '';
+}
 function monthlyCompletionSplit(type, month, reportedTotal){
   const currentIds=new Set();
-  for(const u of (data.u||[])){
+  // Merge records from the dedicated completed-in-month query and cached rows.
+  // Dedup by ID because a record can appear in both.
+  for(const u of [...monthCompletionRecords,...(data?.u||[])]){
     if(u.ups_type!==type || monthOf(u.completed_at)!==month) continue;
-    const serial=String(u.serial_number||'').trim().toUpperCase();
-    const prefix=serial.match(/^(\d{4})(\d{2})(?:T3X|T2X|TST|STS)/);
-    if(!prefix || `${prefix[1]}-${prefix[2]}`!==month) continue;
-    currentIds.add(String(u.id||serial));
+    if(completionSerialMonth(u)!==month) continue;
+    currentIds.add(String(u.id||`${u.serial_number}:${u.completed_at}`));
   }
   const total=Math.max(0,Number(reportedTotal||0));
   const current=Math.min(currentIds.size,total);
   return {current,backlog:Math.max(0,total-current)};
+}
+async function loadMonthCompletions(month=ym()){
+  const [year,number]=month.split('-').map(Number);
+  const nextNumber=number===12?1:number+1;
+  const nextYear=number===12?year+1:year;
+  const next=`${nextYear}-${String(nextNumber).padStart(2,'0')}-01`;
+  const response=await sb.from('tqr_units')
+    .select('id,ups_type,serial_number,received_at,completed_at,status')
+    .gte('completed_at',`${month}-01`).lt('completed_at',next)
+    .order('completed_at',{ascending:false}).limit(1000);
+  if(response.error) throw response.error;
+  monthCompletionRecords=response.data||[];
+  monthCompletionKey=month;
 }
 function kpiHtml(type, cls){
   const c=counts(data,type,ym()), p=c.target?Math.round(c.completed/c.target*100):0;
@@ -286,7 +308,7 @@ async function boot(){
   if(cached){try{data=cached;renderKpis();renderPerformance();renderToday();await renderBays();await renderWeekly()}catch{}}
   const qr=new URLSearchParams(location.search).get('qr');
   if(qr){ location.replace(`scan.html?qr=${encodeURIComponent(qr)}`); return; }
-  data=await loadCore();savePageCache('dashboard',data);const ar=await sb.from('tqr_ui_assets').select('asset_key,public_url');if(!ar.error)(ar.data||[]).forEach(x=>{if(x.asset_key.startsWith('kpi_'))kpiAssets[x.asset_key.slice(4)]=x.public_url});renderKpis(); renderPerformance(); renderToday(); await renderBays(); await renderWeekly();
+  data=await loadCore();try{await loadMonthCompletions()}catch(e){console.warn('Month completion audit unavailable:',e.message)}savePageCache('dashboard',data);const ar=await sb.from('tqr_ui_assets').select('asset_key,public_url');if(!ar.error)(ar.data||[]).forEach(x=>{if(x.asset_key.startsWith('kpi_'))kpiAssets[x.asset_key.slice(4)]=x.public_url});renderKpis(); renderPerformance(); renderToday(); await renderBays(); await renderWeekly();
   setInterval(refreshTimers,1000);
 }
 $('#prevMonth').onclick=()=>shiftMonth(-1); $('#nextMonth').onclick=()=>shiftMonth(1);
@@ -304,6 +326,7 @@ async function loadDashboardDynamic(){
 }
 async function refreshDashboardDynamic(){
   const fresh=await loadDashboardDynamic();
+  try{await loadMonthCompletions()}catch(e){console.warn('Completion audit refresh unavailable:',e.message)}
   data=fresh;
   savePageCache('dashboard',data);
   renderKpis();
@@ -320,6 +343,7 @@ realtimeWatch('dashboard-fast',['tqr_units','tqr_stage_state','tqr_bay_occupancy
 realtimeWatch('dashboard-static',['tqr_monthly_targets','tqr_month_opening_counts','tqr_bays','tqr_settings'],async()=>{
   try{dashboardTimerCfg=await getTimers(true)}catch{}
   data=await loadCore();
+  try{await loadMonthCompletions()}catch(e){}
   savePageCache('dashboard',data);
   renderKpis();renderPerformance();renderToday();await renderBays();await renderWeekly();
 },120);
@@ -327,8 +351,10 @@ realtimeWatch('dashboard-static',['tqr_monthly_targets','tqr_month_opening_count
 let _dashSig='';
 startPolling('dashboard',async()=>{try{
   const fresh=await loadDashboardDynamic();
+  try{await loadMonthCompletions()}catch(e){}
   const sig=JSON.stringify([
     fresh.u.map(x=>[x.id,x.status,x.current_stage,x.received_at,x.completed_at,x.stock_at,x.parked,x.faulted]),
+    monthCompletionRecords.map(x=>[x.id,x.serial_number,x.completed_at,x.status]),
     fresh.o.map(x=>[x.bay_id,x.section,x.unit_id]),
     fresh.st.map(x=>[x.unit_id,x.core_heatrun_started,x.core_heatrun_passed,x.booster_1_started,x.booster_1_passed,x.booster_2_started,x.booster_2_passed,x.booster_3_started,x.booster_3_passed])
   ]);

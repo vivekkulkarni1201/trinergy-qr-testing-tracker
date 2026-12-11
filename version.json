@@ -1,4 +1,4 @@
 {
-  "version": "v6.14.57",
-  "build": "2026-12-10-current-month-completion-audit-query"
+  "version": "v6.14.58",
+  "build": "2026-12-10-completed-status-and-serial-month-reconciliation"
 }

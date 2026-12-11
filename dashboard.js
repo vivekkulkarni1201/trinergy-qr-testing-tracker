@@ -30,11 +30,16 @@ let monthCompletionRecords=[];
 let monthCompletionKey='';
 let monthCompletionErrors=[];
 function completionSerialMonth(u){
+  // Full-format QR serials embed YYYYMM; old factory production serials
+  // (T3X0613, T2X0328, TST0455) do NOT embed their receiving month.
+  // For every unit with a genuine received_at date, that is the canonical
+  // month the UPS entered testing, irrespective of its serial format.
+  const fromReceived=monthOf(u?.received_at);
+  if(/^20\d{2}-(?:0[1-9]|1[0-2])$/.test(String(fromReceived||'')))return fromReceived;
+  // Only fall back to encoded month when received_at is missing.
   const raw=String(u?.serial_number||'').trim().toUpperCase();
   const match=raw.match(/^(20\d{2})(0[1-9]|1[0-2])(?:T3X|T2X|TST|STS)\d+$/);
-  if(match)return `${match[1]}-${match[2]}`;
-  if(/^\d{4}$/.test(raw) && u?.received_at)return monthOf(u.received_at);
-  return '';
+  return match?`${match[1]}-${match[2]}`:'';
 }
 function completionRecordedInMonth(u,month){
   // A verified completion EXIT event is authoritative, even if a unit's
@@ -63,14 +68,15 @@ function monthlyCompletionSplit(type,month,reportedTotal){
   const current=Math.min(total,verifiedCurrent);
   const backlog=Math.max(0,total-current);
   const unmatched=Math.max(0,total-verifiedCurrent-verifiedBacklog);
+  const aggregateDifference=total-(verifiedCurrent+verifiedBacklog);
   window._tqrCompletionAudit=window._tqrCompletionAudit||{};
   window._tqrCompletionAudit[type]={month,total,current,backlog,verifiedCurrent,
-    verifiedBacklog,unmatchedAggregate:unmatched,
+    verifiedBacklog,unmatchedAggregate:unmatched,aggregateDifference,
     opening:openingCounts(data,type,month).completed,
     recordsFetched:monthCompletionRecords.length,
     errors:monthCompletionErrors.slice()};
-  if(unmatched>0 && monthCompletionKey===month){
-    console.warn(`[Trinergy ${type}] ${unmatched} completed units only in aggregate, without independently verified serial/month completion evidence. Review Admin > Go-Live opening data.`,window._tqrCompletionAudit[type]);
+  if(aggregateDifference!==0 && monthCompletionKey===month){
+    console.warn(`[Trinergy ${type}] Official completed total (${total}) differs from verified per-serial December completions (${verifiedCurrent+verifiedBacklog}); Current/Backlog uses verified received_at/completed_at, official total stays unchanged.`,window._tqrCompletionAudit[type]);
   }
   return {current,backlog};
 }

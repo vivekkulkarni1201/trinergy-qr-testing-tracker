@@ -21,71 +21,105 @@ function flagSvg(){
  <path d="M15 7 C27 1 36 13 48 7 C60 1 69 13 81 7 L81 38 C69 44 60 32 48 38 C36 44 27 32 15 38 Z" fill="url(#chk)"/>
  </svg>`;
 }
-// A 1000-row default PostgREST result may omit newer units. Fetch actual
-// month-completed records separately rather than inferring CURRENT from the
-// dashboard's possibly truncated all-unit snapshot. No writes are performed.
-// v6.14.58: Current/Backlog must not depend exclusively on completed_at.
-// Some older completed rows are stored in opening aggregates, or have a
-// COMPLETED status without an indexed completed_at timestamp.
-let monthCompletionRecords = [];
-let monthCompletionKey = '';
+// v6.14.59 — independently reconcile serial-level completion events with
+// cumulative monthly opening numbers. Never classify an aggregate as "backlog"
+// just because tqr_units.completed_at / terminal status was not fetched.
+// Stage HISTORY is written by tqr_log_stage_event when Admin marks COMPLETED,
+// including the BUFFER -> COMPLETED movement.
+let monthCompletionRecords=[];
+let monthCompletionKey='';
+let monthCompletionErrors=[];
 function completionSerialMonth(u){
   const raw=String(u?.serial_number||'').trim().toUpperCase();
-  // Require a YYYYMM prefix; do not guess a month from a 4-digit counter.
-  const match=raw.match(/^(\d{4})(\d{2})T(?:3X|2X|ST|STS|TST)\d{4}$/);
+  const match=raw.match(/^(20\d{2})(0[1-9]|1[0-2])(?:T3X|T2X|TST|STS)\d+$/);
   if(match)return `${match[1]}-${match[2]}`;
-  // Legacy short serials are mapped only if receipt date is known.
   if(/^\d{4}$/.test(raw) && u?.received_at)return monthOf(u.received_at);
   return '';
 }
 function completionRecordedInMonth(u,month){
+  // A verified completion EXIT event is authoritative, even if a unit's
+  // status has since been changed for administrative reasons.
+  if(monthOf(u._audit_completed_at)===month)return true;
   if(monthOf(u.completed_at)===month)return true;
-  // A unit with a current-month serial and terminal COMPLETED state must
-  // have completed this month or later; during that very month, completion
-  // necessarily occurred in the current month even if completed_at is blank.
-  if(month===ym() && u.status==='COMPLETED' && completionSerialMonth(u)===month){
-    return !u.completed_at || monthOf(u.completed_at)===month;
-  }
-  return false;
+  // Current-month serial + terminal status is evidence of completion in the
+  // current month when the stored completion timestamp is absent.
+  return month===ym() && u.status==='COMPLETED' &&
+    completionSerialMonth(u)===month && !u.completed_at;
 }
 function monthlyCompletionSplit(type,month,reportedTotal){
-  const currentIds=new Set();
-  const backlogIds=new Set();
+  const currentIds=new Set(),backlogIds=new Set();
   const records=[...monthCompletionRecords,...(data?.u||[])];
   for(const u of records){
     if(u.ups_type!==type || !completionRecordedInMonth(u,month))continue;
-    const key=String(u.id||`${u.serial_number}:${u.completed_at||'complete'}`);
+    const key=String(u.id||u.serial_number||'');
+    if(!key)continue;
     if(completionSerialMonth(u)===month)currentIds.add(key);
-    else backlogIds.add(key);
+    else if(completionSerialMonth(u))backlogIds.add(key);
   }
   const total=Math.max(0,Number(reportedTotal||0));
-  const current=Math.min(currentIds.size,total);
-  // Opening / aggregated rows without per-serial evidence cannot be
-  // independently assigned. Keep existing management total and expose
-  // audit diagnostics rather than silently altering stored counts.
+  const verifiedCurrent=currentIds.size, verifiedBacklog=backlogIds.size;
+  // Opening aggregates may contain already counted completed serials. Keep
+  // the existing official total while deduplicating verified serials by ID.
+  const current=Math.min(total,verifiedCurrent);
   const backlog=Math.max(0,total-current);
+  const unmatched=Math.max(0,total-verifiedCurrent-verifiedBacklog);
   window._tqrCompletionAudit=window._tqrCompletionAudit||{};
-  window._tqrCompletionAudit[type]={month,total,current,backlog,verifiedBacklog:backlogIds.size,unmatchedAggregate:Math.max(0,total-current-backlogIds.size),opening:openingCounts(data,type,month).completed,recordsFetched:monthCompletionRecords.length};
+  window._tqrCompletionAudit[type]={month,total,current,backlog,verifiedCurrent,
+    verifiedBacklog,unmatchedAggregate:unmatched,
+    opening:openingCounts(data,type,month).completed,
+    recordsFetched:monthCompletionRecords.length,
+    errors:monthCompletionErrors.slice()};
+  if(unmatched>0 && monthCompletionKey===month){
+    console.warn(`[Trinergy ${type}] ${unmatched} completed units only in aggregate, without independently verified serial/month completion evidence. Review Admin > Go-Live opening data.`,window._tqrCompletionAudit[type]);
+  }
   return {current,backlog};
 }
 async function loadMonthCompletions(month=ym()){
   const [year,number]=month.split('-').map(Number);
   const next=`${number===12?year+1:year}-${String(number===12?1:number+1).padStart(2,'0')}-01`;
   const prefix=month.replace('-','');
-  // Fetch both the dated completion events and current-month serials that
-  // are terminal COMPLETED. An absent completed_at must NOT exclude them.
-  const [dated,bySerial]=await Promise.all([
+  // Query 1: dated completed units; Query 2: current serials closed without
+  // completed_at; Query 3: authoritative completion audit history, which also
+  // covers units already included in opening aggregates.
+  const [dated,bySerial,history]=await Promise.all([
     sb.from('tqr_units').select('id,ups_type,serial_number,received_at,completed_at,status')
-      .gte('completed_at',`${month}-01`).lt('completed_at',next).order('completed_at',{ascending:false}).limit(1000),
+      .gte('completed_at',`${month}-01`).lt('completed_at',next)
+      .order('completed_at',{ascending:false}).limit(1000),
     sb.from('tqr_units').select('id,ups_type,serial_number,received_at,completed_at,status')
-      .like('serial_number',`${prefix}%`).eq('status','COMPLETED').limit(1000)
+      .like('serial_number',`${prefix}%`).eq('status','COMPLETED').limit(1000),
+    sb.from('tqr_stage_history').select('unit_id,action,stage,created_at')
+      .gte('created_at',`${month}-01`).lt('created_at',next)
+      .ilike('stage','COMPLETED%').limit(1000)
   ]);
-  if(dated.error && bySerial.error)throw dated.error;
+  const errors=[dated.error,bySerial.error,history.error].filter(Boolean).map(e=>e.message||String(e));
   const byId=new Map();
-  for(const u of [...(dated.data||[]),...(bySerial.data||[])])byId.set(String(u.id||u.serial_number),u);
-  monthCompletionRecords=[...byId.values()];
+  for(const u of [...(dated.data||[]),...(bySerial.data||[])]){
+    byId.set(String(u.id||u.serial_number),u);
+  }
+  const events=new Map();
+  for(const h of history.data||[]){
+    // Avoid counting logs unrelated to a final disposition.
+    if(!/^COMPLETED(?:\s+FROM\s+BUFFER\s+STOCK)?$/i.test(String(h.stage||'').trim()))continue;
+    if(!h.unit_id)continue;
+    const id=String(h.unit_id);
+    const old=events.get(id);
+    if(!old||String(h.created_at)<String(old))events.set(id,h.created_at);
+  }
+  const missing=[...events.keys()].filter(id=>!byId.has(id));
+  for(let i=0;i<missing.length;i+=100){
+    const r=await sb.from('tqr_units')
+      .select('id,ups_type,serial_number,received_at,completed_at,status')
+      .in('id',missing.slice(i,i+100));
+    if(r.error){errors.push(r.error.message||String(r.error));continue}
+    for(const u of r.data||[])byId.set(String(u.id),u);
+  }
+  // Never mutate saved source data; attach audit time to ephemeral display rows.
+  monthCompletionRecords=[...byId.values()].map(u=>({
+    ...u,_audit_completed_at:events.get(String(u.id))||null
+  }));
+  monthCompletionErrors=errors;
   monthCompletionKey=month;
-  if(dated.error || bySerial.error)console.warn('Completion audit partial query issue',dated.error?.message||bySerial.error?.message);
+  if(errors.length)console.warn('Trinergy completion reconciliation — partial fetch:',errors);
 }
 function kpiHtml(type, cls){
   const c=counts(data,type,ym()), p=c.target?Math.round(c.completed/c.target*100):0;
@@ -331,7 +365,7 @@ async function renderWeekly(){
 async function boot(){
   try{dashboardTimerCfg=await getTimers()}catch{}
   const cached=loadPageCache('dashboard',1800000);
-  if(cached){try{data=cached;renderKpis();renderPerformance();renderToday();await renderBays();await renderWeekly()}catch{}}
+  if(cached){try{data=cached;renderPerformance();renderToday();await renderBays();await renderWeekly()}catch{}}
   const qr=new URLSearchParams(location.search).get('qr');
   if(qr){ location.replace(`scan.html?qr=${encodeURIComponent(qr)}`); return; }
   data=await loadCore();try{await loadMonthCompletions()}catch(e){console.warn('Month completion audit unavailable:',e.message)}savePageCache('dashboard',data);const ar=await sb.from('tqr_ui_assets').select('asset_key,public_url');if(!ar.error)(ar.data||[]).forEach(x=>{if(x.asset_key.startsWith('kpi_'))kpiAssets[x.asset_key.slice(4)]=x.public_url});renderKpis(); renderPerformance(); renderToday(); await renderBays(); await renderWeekly();
